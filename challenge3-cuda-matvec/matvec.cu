@@ -189,7 +189,12 @@ int main(int argc, char** argv) {
 
     cudaDeviceProp prop;
     CUDA_CHECK(cudaGetDeviceProperties(&prop, 0));
-    const double peak_gbs = 2.0 * prop.memoryClockRate * (prop.memoryBusWidth / 8) / 1.0e6;
+    // CUDA 13 removed cudaDeviceProp::memoryClockRate; the attribute query
+    // works on every CUDA version.
+    int mem_clock_khz = 0, bus_width_bits = 0;
+    CUDA_CHECK(cudaDeviceGetAttribute(&mem_clock_khz, cudaDevAttrMemoryClockRate, 0));
+    CUDA_CHECK(cudaDeviceGetAttribute(&bus_width_bits, cudaDevAttrGlobalMemoryBusWidth, 0));
+    const double peak_gbs = 2.0 * mem_clock_khz * (bus_width_bits / 8) / 1.0e6;
     std::printf("Device: %s, %d SMs, peak memory bandwidth %.1f GB/s\n",
                 prop.name, prop.multiProcessorCount, peak_gbs);
     std::printf("n = %d (matrix: %.1f MB), %d timed repetitions per kernel\n\n",
