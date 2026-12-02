@@ -9,7 +9,7 @@ The original Colab submissions are preserved in the git history (commit `10bc981
 | | Topic | Language | Key result |
 |---|---|---|---|
 | [Challenge 2](#challenge-2--linear-time-selection-median-of-medians) | Deterministic selection (BFPRT, *median of medians*) | C++17, Google Benchmark | Linear time confirmed empirically (≈36 ns/element, flat from 2¹² to 2²² elements) |
-| [Challenge 3](#challenge-3--gpu-matrixvector-reduction-in-cuda) | Matrix–vector reduction on GPU | CUDA | Race condition in the reduction fixed; four kernels compared against the memory-bandwidth bound |
+| [Challenge 3](#challenge-3--gpu-matrixvector-reduction-in-cuda) | Matrix–vector reduction on GPU | CUDA | From 5.9 % to **85 % of peak memory bandwidth** on a Tesla T4 (14.2 ms → 0.99 ms); race condition fixed |
 
 ```
 challenge2-selection/
@@ -145,7 +145,34 @@ figure of merit, and the harness reports it for every kernel.
 Original submission, Tesla T4 on Colab: CPU 937.8 ms, GPU 58.7 ms (16× speedup). That is
 ≈4.6 GB/s, **1.4 % of peak bandwidth**, and the timing includes managed-memory page migration.
 
-<!-- Results of the reworked kernels: paste the table printed by `make run` (results/t4_output.txt). -->
+Reworked version, Tesla T4 on Colab (CUDA 13), n = 16384, mean of 20 timed runs after a warm-up.
+Every run is checked against the CPU result. Raw output: [`results/t4_output.txt`](challenge3-cuda-matvec/results/t4_output.txt).
+
+| Version | Time (ms) | Speedup vs CPU | Bandwidth (GB/s) | % of peak |
+|---|---:|---:|---:|---:|
+| CPU sequential (`-O3`) | 208.8 | 1.0× | – | – |
+| v0 thread/row, `<<<40,32>>>` | 14.23 | 14.7× | 18.9 | 5.9 % |
+| v1 thread/row, 256 threads/block | 10.91 | 19.1× | 24.6 | 7.7 % |
+| v2 warp/row, coalesced | 1.11 | 188× | 241.7 | 75.5 % |
+| v3 warp/row, `uint4` + `__dp4a` | **0.99** | **212×** | **272.2** | **85.0 %** |
+
+What the numbers show:
+
+* **The access pattern is what matters.** Going from v1 to v2 changes only which thread reads
+  which byte, and gives a 9.8× speedup. With one thread per row, each 32-byte memory
+  transaction delivers one useful byte; with one warp per row it delivers 32.
+* **Occupancy alone helps little.** Going from v0 to v1 (40 to 64 blocks, 1 to 8 warps per
+  block) gains only 1.3×, because the uncoalesced loads still waste most of the bandwidth.
+* **Vectorised loads close most of the remaining gap.** 16-byte loads mean fewer memory
+  instructions per byte; v3 reaches 85 % of the theoretical peak. The theoretical peak is
+  rarely reached in practice, so further tuning would bring little.
+* **Transfers dominate end to end.** Copying the 268 MB matrix to the GPU takes 59 ms, 60× the
+  kernel time. For a single product the GPU only pays off if the data already lives on the device.
+
+The CPU baseline here (209 ms) is faster than in the original submission (938 ms), because it is
+compiled with `-O3` and the CPU part of the program is no longer timed together with managed
+memory. The speedups in the two tables are therefore not directly comparable; the bandwidth
+figures are.
 
 ### Run it
 

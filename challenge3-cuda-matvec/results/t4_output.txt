@@ -1,0 +1,12 @@
+Device: Tesla T4, 40 SMs, peak memory bandwidth 320.1 GB/s
+n = 16384 (matrix: 268.4 MB), 20 timed repetitions per kernel
+
+version                           time (ms)    speedup       GB/s   % peak  check
+CPU sequential                      208.817       1.0x          -        -  ref
+v0 thread/row <<<40,32>>>            14.229      14.7x       18.9     5.9%  OK
+v1 thread/row, 256 thr/blk           10.909      19.1x       24.6     7.7%  OK
+v2 warp/row, coalesced                1.110     188.1x      241.7    75.5%  OK
+v3 warp/row, uint4 + dp4a             0.986     211.7x      272.2    85.0%  OK
+
+Host-to-device copy of the inputs: 59.044 ms
+Result: 400119168
