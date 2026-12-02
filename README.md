@@ -1,6 +1,7 @@
-# AAPCAP challenges: linear-time selection and CUDA acceleration
+# Linear-time selection and CUDA acceleration
 
-Two course assignments ("challenges") from the **AAPCAP** course, by **Manuela Benini** and **Bongiorni**.
+Two course assignments ("challenges") from the course *Algoritmi e architetture per il calcolo ad alte prestazioni*
+(Algorithms and Architectures for High-Performance Computing, "AAPCAP"), by **Manuela Benini** and **Noemi Bongiorni**.
 The repository has been reworked after the course: the code was moved out of the
 notebooks, bugs found during the review were fixed, correctness tests were added,
 and the benchmarks were redone so that they measure what they claim to measure.
