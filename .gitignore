@@ -1,0 +1,4 @@
+build/
+challenge3-cuda-matvec/matvec
+__pycache__/
+.ipynb_checkpoints/
